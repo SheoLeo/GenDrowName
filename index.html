@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Генератор имён дроу — Подземье</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0911;
+      --surface: #14111d;
+      --surface-elevated: #1c1729;
+      --border: #2c2440;
+      --accent: #a875ff;
+      --accent-glow: rgba(168, 117, 255, 0.25);
+      --accent-soft: rgba(168, 117, 255, 0.12);
+      --text: #ece8f5;
+      --text-muted: #9c92b3;
+      --gold: #d4b886;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 20% 0%, rgba(122, 66, 214, 0.18), transparent 45%),
+        radial-gradient(circle at 80% 100%, rgba(92, 42, 168, 0.14), transparent 45%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 32px 16px 64px;
+      line-height: 1.5;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 780px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    h1 {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: clamp(2rem, 5vw, 2.8rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      text-shadow: 0 0 24px var(--accent-glow);
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 20px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .segmented button {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .segmented button:hover {
+      color: var(--text);
+    }
+
+    .segmented button.active {
+      background: var(--accent-soft);
+      color: #e4d4ff;
+      box-shadow: inset 0 0 0 1px rgba(168, 117, 255, 0.45);
+    }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 18px;
+      align-items: center;
+    }
+
+    .toggle-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.18s ease;
+    }
+
+    .toggle-option:hover {
+      color: var(--text);
+    }
+
+    .toggle-option input {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .generate-btn {
+      width: 100%;
+      padding: 14px 20px;
+      border: 1px solid rgba(196, 155, 255, 0.45);
+      border-radius: 12px;
+      background: linear-gradient(135deg, #6838c2, #4d229c);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      box-shadow: 0 8px 24px rgba(104, 56, 194, 0.35);
+    }
+
+    .generate-btn:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 10px 28px rgba(168, 117, 255, 0.42);
+    }
+
+    .generate-btn:active {
+      transform: translateY(1px);
+    }
+
+    .result-card {
+      margin-top: 24px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    .name-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .generated-name {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: clamp(1.85rem, 5vw, 2.6rem);
+      font-weight: 700;
+      color: #f6f2ff;
+      line-height: 1.15;
+      word-break: break-word;
+    }
+
+    .latin-name {
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 0.95rem;
+      color: var(--gold);
+      letter-spacing: 0.08em;
+      margin-top: 4px;
+    }
+
+    .copy-btn {
+      flex-shrink: 0;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .literal-meaning {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 12px 15px;
+      border-radius: 0 10px 10px 0;
+      font-size: 0.96rem;
+      color: #e6def8;
+      margin-bottom: 18px;
+    }
+
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+    }
+
+    .morpheme-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .morpheme-role {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .morpheme-value {
+      font-weight: 600;
+      color: var(--accent);
+      font-size: 0.98rem;
+    }
+
+    .morpheme-latin {
+      font-size: 0.78rem;
+      color: var(--gold);
+      margin-left: 4px;
+      font-weight: 400;
+    }
+
+    .morpheme-meaning {
+      font-size: 0.85rem;
+      color: var(--text);
+      margin-top: 4px;
+    }
+
+    .history-section {
+      margin-top: 24px;
+    }
+
+    .history-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .history-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .history-chip:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .hint {
+      text-align: center;
+      margin-top: 18px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Имена дроу</h1>
+      <p class="subtitle">Канонический генератор личных имён и Благородных Домов Подземья</p>
+    </header>
+
+    <section class="panel">
+      <div class="controls">
+        <div class="segmented" role="group" aria-label="Выбор пола">
+          <button type="button" class="active" data-gender="female">Женское</button>
+          <button type="button" data-gender="male">Мужское</button>
+          <button type="button" data-gender="random">Случайное</button>
+        </div>
+
+        <div class="toggles">
+          <label class="toggle-option" title="Добавить два суффикса для длинного аристократического имени">
+            <input type="checkbox" id="doubleSuffix" />
+            Двойной суффикс (знать)
+          </label>
+
+          <label class="toggle-option">
+            <input type="checkbox" id="includeHouse" checked />
+            Благородный Дом
+          </label>
+        </div>
+      </div>
+
+      <button type="button" class="generate-btn" id="generateBtn">
+        Сгенерировать имя
+      </button>
+
+      <div class="result-card" id="resultCard">
+        <div class="name-header">
+          <div>
+            <div class="generated-name" id="nameRu">—</div>
+            <div class="latin-name" id="nameEn">—</div>
+          </div>
+          <button type="button" class="copy-btn" id="copyBtn">Копировать</button>
+        </div>
+
+        <div class="literal-meaning" id="literalMeaning"></div>
+        <div class="breakdown-grid" id="breakdownGrid"></div>
+      </div>
+    </section>
+
+    <section class="history-section" id="historySection" hidden>
+      <div class="history-title">Недавние варианты</div>
+      <div class="history-list" id="historyList"></div>
+    </section>
+
+    <p class="hint">Нажми «Пробел», чтобы быстро сгенерировать следующее имя</p>
+  </main>
+
+  <script>
+    // 44 каноничных личных префикса (женская и мужская форма)
+    const PREFIXES = [
+      { f: ["Хал", "Hal"],    m: ["Сол", "Sol"],    meaning: "ловкий, паук" },
+      { f: ["Джис", "Jys"],   m: ["Дриз", "Driz"],  meaning: "сталь, несгибаемый" },
+      { f: ["Фаэр", "Phaer"], m: ["Ворн", "Vorn"],  meaning: "честь, почётный" },
+      { f: ["Ирр", "Irr"],    m: ["Изз", "Izz"],    meaning: "скрытый, носящий маску" },
+      { f: ["Джул", "Jhul"],  m: ["Джар", "Jar"],   meaning: "чары, тайная руна" },
+      { f: ["Мэл", "Mal"],    m: ["Мэл", "Mal"],    meaning: "злоба, горечь, яд" },
+      { f: ["Вэл", "Vel"],    m: ["Вел", "Vel"],    meaning: "тень, сокрытый во мраке" },
+      { f: ["Квен", "Quen"],  m: ["Кел", "Kel"],    meaning: "власть, господство" },
+      { f: ["Зак", "Zak"],    m: ["Зак", "Zak"],    meaning: "безжалостный, карающий" },
+      { f: ["Зир", "Zir"],    m: ["Зар", "Zar"],    meaning: "пламя, искра хаоса" },
+      { f: ["Ал", "Al"],      m: ["Алак", "Alak"],  meaning: "древний, благородный" },
+      { f: ["Нар", "Nar"],    m: ["Нал", "Nal"],    meaning: "коварство, тонкий расчёт" },
+      { f: ["Тал", "Tal"],    m: ["Тар", "Tar"],    meaning: "боль, шрам, испытание" },
+      { f: ["Сил", "Syl"],    m: ["Сор", "Sor"],    meaning: "шёпот, запретная тайна" },
+      { f: ["Рил", "Ril"],    m: ["Риз", "Riz"],    meaning: "кровь, принесённый в жертву" },
+      { f: ["Шаэ", "Shae"],   m: ["Шин", "Shin"],   meaning: "ночь, затмение" },
+      { f: ["Эльв", "Elv"],   m: ["Эл", "El"],      meaning: "судьба, неотвратимый рок" },
+      { f: ["Ксор", "Xor"],   m: ["Ксун", "Xun"],   meaning: "тайная магия, знание" },
+      { f: ["Акор", "Akor"],  m: ["Алор", "Alor"],  meaning: "возлюбленный, желанный" },
+      { f: ["Анг", "Ang"],    m: ["Адр", "Adr"],    meaning: "зверь, чудовище" },
+      { f: ["Ард", "Ard"],    m: ["Арт", "Art"],    meaning: "королевский, верховный" },
+      { f: ["Бал", "Bal"],    m: ["Бел", "Bel"],    meaning: "гнев, ярость" },
+      { f: ["Бик", "Bik"],    m: ["Бур", "Bur"],    meaning: "неистовый, дикий" },
+      { f: ["Бриз", "Briz"],  m: ["Брук", "Bruk"],  meaning: "хладнокровный, ледяной" },
+      { f: ["Вик", "Vic"],    m: ["Виз", "Viz"],    meaning: "победа, триумф" },
+      { f: ["Виер", "Vier"],  m: ["Вал", "Val"],    meaning: "змея, гибкий" },
+      { f: ["Гин", "Gin"],    m: ["Гром", "Grom"],  meaning: "гром, могучий" },
+      { f: ["Дан", "Dan"],    m: ["Дин", "Din"],    meaning: "стремительный, быстрый" },
+      { f: ["Дрис", "Dris"],  m: ["Дур", "Dur"],    meaning: "камень, несокрушимый" },
+      { f: ["Зил", "Zil"],    m: ["Зел", "Zel"],    meaning: "молния, внезапный удар" },
+      { f: ["Илм", "Ilm"],    m: ["Илф", "Ilf"],    meaning: "тишина, безмолвный" },
+      { f: ["Кал", "Kal"],    m: ["Кар", "Kar"],    meaning: "тёмный, сумрачный" },
+      { f: ["Ким", "Kim"],    m: ["Ким", "Kim"],    meaning: "проницательный, ведающий" },
+      { f: ["Лот", "Loth"],   m: ["Лин", "Lin"],    meaning: "паутина, верность Ллос" },
+      { f: ["Минт", "Mint"],  m: ["Мор", "Mor"],    meaning: "беспощадный, неумолимый" },
+      { f: ["Мир", "Mir"],    m: ["Мел", "Mel"],    meaning: "блеск, острое лезвие" },
+      { f: ["Низ", "Niz"],    m: ["Ним", "Nim"],    meaning: "иллюзия, искусный обман" },
+      { f: ["Ол", "Ol"],      m: ["Ор", "Or"],      meaning: "высокий, возвышенный" },
+      { f: ["Рау", "Rau"],    m: ["Рай", "Ry"],     meaning: "хищник, преследователь" },
+      { f: ["Саб", "Sab"],    m: ["Сар", "Sar"],    meaning: "клятва, нерушимый обет" },
+      { f: ["Три", "Tri"],    m: ["Трен", "Tren"],  meaning: "гордость, высокомерие" },
+      { f: ["Ул", "Ul"],      m: ["Ум", "Um"],      meaning: "глубина, бездна" },
+      { f: ["Фил", "Fil"],    m: ["Фар", "Phar"],   meaning: "свет во тьме, иллюзорный огонь" },
+      { f: ["Чал", "Chal"],   m: ["Хасз", "Chasz"], meaning: "проклятие, кара" }
+    ];
+
+    // 42 каноничных личных суффикса (женская и мужская форма)
+    const SUFFIXES = [
+      { f: ["исстра", "isstra", "послушница, верная"],  m: ["атлаб", "atlab", "ученик, послушник"] },
+      { f: ["эйс", "ace", "учёная, маг"],               m: ["ас", "as", "учёный, маг"] },
+      { f: ["иира", "iira", "вестница"],                m: ["инид", "inid", "вестник"] },
+      { f: ["ара", "ara", "жрица, избранная"],          m: ["ар", "ar", "воитель, избранный"] },
+      { f: ["аэ", "ae", "призрак, тень"],               m: ["аэн", "aen", "призрак, тень"] },
+      { f: ["иль", "il", "клинок, убийца"],             m: ["ор", "or", "клинок, убийца"] },
+      { f: ["иния", "inia", "наследница"],              m: ["иньон", "inyon", "наследник"] },
+      { f: ["ора", "ora", "охотница"],                  m: ["орин", "orin", "охотник"] },
+      { f: ["атрия", "atria", "госпожа битвы"],         m: ["атраг", "atrag", "мастер битвы"] },
+      { f: ["уна", "una", "хранительница"],             m: ["ун", "un", "хранитель"] },
+      { f: ["ис", "is", "змея, несущая яд"],            m: ["из", "iz", "змей, несущий яд"] },
+      { f: ["эра", "era", "искусный мастер"],           m: ["ейн", "ein", "искусный мастер"] },
+      { f: ["идра", "idra", "плетущая паутину"],        m: ["ид", "id", "плетущий паутину"] },
+      { f: ["антра", "antra", "чародейка"],             m: ["аннар", "annar", "чародей"] },
+      { f: ["дия", "dia", "плутовка, воровка"],         m: ["дрин", "drin", "плут, вор"] },
+      { f: ["афаэ", "afae", "искательница"],            m: ["афейн", "afein", "искатель"] },
+      { f: ["алай", "alay", "певица теней"],            m: ["алак", "alak", "певец теней"] },
+      { f: ["анда", "anda", "повелительница"],          m: ["анд", "and", "повелитель"] },
+      { f: ["ария", "aria", "стражница"],               m: ["арин", "arin", "страж"] },
+      { f: ["астра", "astra", "звезда глубин"],         m: ["астр", "astr", "звезда глубин"] },
+      { f: ["вира", "vira", "воительница"],             m: ["вир", "vir", "воин"] },
+      { f: ["дрил", "dril", "меч, рыцарь"],             m: ["дорл", "dorl", "меч, рыцарь"] },
+      { f: ["зель", "zel", "палач, карательница"],      m: ["зен", "zen", "палач, каратель"] },
+      { f: ["ива", "iva", "хитрая интриганка"],         m: ["ив", "iv", "хитрый интриган"] },
+      { f: ["ила", "ila", "танцующая с клинком"],       m: ["ил", "il", "танцующий с клинком"] },
+      { f: ["ина", "ina", "верховная дева"],            m: ["ин", "in", "верный слуга"] },
+      { f: ["интра", "intra", "шепчущая проклятия"],    m: ["интр", "intr", "шепчущий проклятия"] },
+      { f: ["ит", "ith", "призрачная жница"],           m: ["ит", "ith", "призрачный жнец"] },
+      { f: ["лаэ", "lae", "благословенная тьмой"],      m: ["лаэн", "laen", "благословенный тьмой"] },
+      { f: ["лия", "lia", "отравительница"],            m: ["лир", "lir", "отравитель"] },
+      { f: ["наэ", "nae", "провидица"],                 m: ["наэн", "naen", "провидец"] },
+      { f: ["нил", "nil", "тихая смерть"],              m: ["нир", "nir", "тихая смерть"] },
+      { f: ["ола", "ola", "покорительница"],            m: ["ол", "ol", "покоритель"] },
+      { f: ["ония", "onia", "гордая матрона"],          m: ["он", "on", "гордый лорд"] },
+      { f: ["раэ", "rae", "служительница паутины"],     m: ["раэн", "raen", "служитель паутины"] },
+      { f: ["риль", "ryl", "мастер засад"],             m: ["рилд", "ryld", "мастер засад"] },
+      { f: ["тия", "thia", "наблюдательница"],          m: ["тир", "thyr", "наблюдатель"] },
+      { f: ["тра", "thra", "несущая ужас"],             m: ["траг", "thrag", "несущий ужас"] },
+      { f: ["умпту", "umptu", "жрица теней"],           m: ["умпт", "umpt", "жрец теней"] },
+      { f: ["уэль", "uel", "избранница рока"],          m: ["уриэль", "uriel", "избранник рока"] },
+      { f: ["шали", "shalee", "владычица снов"],        m: ["шал", "shal", "владыка снов"] },
+      { f: ["эль", "el", "благородная кровь"],          m: ["эль", "el", "благородная кровь"] }
+    ];
+
+    // 42 каноничных приставки Благородных Домов (управляют родительным падежом)
+    const HOUSE_PREFIXES = [
+      { ru: "Бэн",   en: "Baen",  meaning: "Избранники" },
+      { ru: "До'",   en: "Do'",   meaning: "Странники" },
+      { ru: "Овр",   en: "Auvr",  meaning: "Кровь" },
+      { ru: "Аркен", en: "Arken", meaning: "Маги" },
+      { ru: "Кладд", en: "Cladd", meaning: "Воины" },
+      { ru: "Зау'",  en: "Zau'",  meaning: "Дети" },
+      { ru: "Дел'",  en: "Del'",  meaning: "Повелители" },
+      { ru: "Мизз",  en: "Mizz",  meaning: "Хранители" },
+      { ru: "Хун'",  en: "Hun'",  meaning: "Тени" },
+      { ru: "Ксор",  en: "Xor",   meaning: "Ткачи" },
+      { ru: "Тлаб",  en: "Tlab",  meaning: "Каратели" },
+      { ru: "Обл",   en: "Obl",   meaning: "Жрецы" },
+      { ru: "Аэб",   en: "Abae",  meaning: "Несущие знак" },
+      { ru: "Агр",   en: "Agr",   meaning: "Наследники" },
+      { ru: "Барр",  en: "Barr",  meaning: "Владыки" },
+      { ru: "Блат",  en: "Blath", meaning: "Верные слуги" },
+      { ru: "Ван'",  en: "Van'",  meaning: "Жнецы" },
+      { ru: "Вел'",  en: "Vel'",  meaning: "Призраки" },
+      { ru: "Врин",  en: "Vrin",  meaning: "Клинки" },
+      { ru: "Гал",   en: "Gal",   meaning: "Покорители" },
+      { ru: "Де'",   en: "De'",   meaning: "Порождения" },
+      { ru: "Джан'", en: "Jan'",  meaning: "Провидцы" },
+      { ru: "Дур",   en: "Dur",   meaning: "Несокрушимые стражи" },
+      { ru: "Зол'",  en: "Zol'",  meaning: "Плетущие нити" },
+      { ru: "Ил'",   en: "Il'",   meaning: "Шёпот" },
+      { ru: "Ин'",   en: "In'",   meaning: "Искатели" },
+      { ru: "Кал'",  en: "Kal'",  meaning: "Охотники" },
+      { ru: "Кен'",  en: "Ken'",  meaning: "Знатоки" },
+      { ru: "Кин",   en: "Kin",   meaning: "Род" },
+      { ru: "Ко'",   en: "Ko'",   meaning: "Защитники" },
+      { ru: "Мал'",  en: "Mal'",  meaning: "Отравители" },
+      { ru: "Мел'",  en: "Mel'",  meaning: "Служители" },
+      { ru: "Нас",   en: "Nas",   meaning: "Скрытые клинки" },
+      { ru: "Нок'",  en: "Nok'",  meaning: "Ночные стражи" },
+      { ru: "Олон",  en: "Olon",  meaning: "Первенцы" },
+      { ru: "Рил'",  en: "Ril'",  meaning: "Кровавые жрецы" },
+      { ru: "Сир'",  en: "Syr'",  meaning: "Мастера" },
+      { ru: "Тан'",  en: "Tan'",  meaning: "Вестники" },
+      { ru: "Ул'",   en: "Ul'",   meaning: "Голоса" },
+      { ru: "Фей-",  en: "Fey-",  meaning: "Чародеи" },
+      { ru: "Хал'",  en: "Hal'",  meaning: "Ловцы" },
+      { ru: "Экл",   en: "Ecl",   meaning: "Властители" }
+    ];
+
+    // 42 каноничных корня Благородных Домов (в родительном падеже)
+    const HOUSE_ROOTS = [
+      { ru: "урден",  en: "urden",   meaning: "Подземья и глубин" },
+      { ru: "армго",  en: "armgo",   meaning: "стали и битвы" },
+      { ru: "им",     en: "ym",      meaning: "тайной паутины" },
+      { ru: "аррин",  en: "arrin",   meaning: "тёмных чар" },
+      { ru: "этт",    en: "ett",     meaning: "ночной тишины" },
+      { ru: "онраэ",  en: "onrae",   meaning: "вечной ночи" },
+      { ru: "одра",   en: "odra",    meaning: "разума и воли" },
+      { ru: "ир",     en: "ir",      meaning: "глубокой бездны" },
+      { ru: "орн",    en: "orn",     meaning: "кровавой клятвы" },
+      { ru: "андр",   en: "andr",    meaning: "скрытого клинка" },
+      { ru: "аэ",     en: "ae",      meaning: "высшего величия" },
+      { ru: "умпту",  en: "umptu",   meaning: "забытых теней" },
+      { ru: "бранш",  en: "branche", meaning: "тёмной ветви" },
+      { ru: "ре",     en: "re",      meaning: "верховной власти" },
+      { ru: "бар",    en: "bar",     meaning: "древнего камня" },
+      { ru: "вир",    en: "vir",     meaning: "неизбежной смерти" },
+      { ru: "глот",   en: "gloth",   meaning: "мрачного пламени" },
+      { ru: "даэр",   en: "daer",    meaning: "тайного проклятия" },
+      { ru: "дин",    en: "dyn",     meaning: "нерушимого обета" },
+      { ru: "дра",    en: "dra",     meaning: "ядовитой змеи" },
+      { ru: "зан",    en: "zan",     meaning: "великого города" },
+      { ru: "зир",    en: "zir",     meaning: "холодной стали" },
+      { ru: "ил",     en: "il",      meaning: "безмолвного шага" },
+      { ru: "иньон",  en: "inyon",   meaning: "древнего трона" },
+      { ru: "ирра",   en: "irra",    meaning: "шёпота пауков" },
+      { ru: "ис",     en: "is",      meaning: "смертельного яда" },
+      { ru: "ксар",   en: "xar",     meaning: "запретных знаний" },
+      { ru: "лаэн",   en: "laen",    meaning: "тёмного серебра" },
+      { ru: "лот",    en: "loth",    meaning: "воли Паучьей Королевы" },
+      { ru: "мир",    en: "myr",     meaning: "иллюзии и обмана" },
+      { ru: "нар",    en: "nar",     meaning: "глубоких пещер" },
+      { ru: "нил",    en: "nil",     meaning: "пустоты и мрака" },
+      { ru: "ол",     en: "ol",      meaning: "чёрного обсидиана" },
+      { ru: "ора",    en: "ora",     meaning: "ночной охоты" },
+      { ru: "раэн",   en: "raen",    meaning: "тайного огня" },
+      { ru: "рим",    en: "rym",     meaning: "серебряной паутины" },
+      { ru: "сир",    en: "syr",     meaning: "острого жала" },
+      { ru: "тар",    en: "tar",     meaning: "вечной мести" },
+      { ru: "уль",    en: "ul",      meaning: "подземных рек" },
+      { ru: "фейн",   en: "fein",    meaning: "тёмного искусства" },
+      { ru: "шар",    en: "shar",    meaning: "безлунной ночи" },
+      { ru: "эль",    en: "el",      meaning: "чистой крови" }
+    ];
+
+    let selectedGender = "female";
+    let currentEntry = null;
+    const history = [];
+
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const capitalize = (str) => str.charAt(0).toUpperCase() + str.slice(1);
+    const isRuVowel = (ch) => /[аеёиоуыэюя]/i.test(ch);
+    const isRuConsonant = (ch) => !/[аеёиоуыэюяьъ'\-]/i.test(ch);
+
+    function pickTwoDistinct(arr) {
+      const firstIndex = Math.floor(Math.random() * arr.length);
+      let secondIndex = Math.floor(Math.random() * (arr.length - 1));
+      if (secondIndex >= firstIndex) secondIndex += 1;
+      return [arr[firstIndex], arr[secondIndex]];
+    }
+
+    // Стыковка морфем личного имени: апостроф ставится на стыке двух согласных или двух гласных
+    function joinMorphemePair(leftRu, leftEn, rightRu, rightEn) {
+      const lastChar = leftRu.slice(-1);
+      const firstChar = rightRu[0];
+      const bothConsonants = isRuConsonant(lastChar) && isRuConsonant(firstChar);
+      const bothVowels = isRuVowel(lastChar) && isRuVowel(firstChar);
+      const sep = (bothConsonants || bothVowels) ? "'" : "";
+
+      return {
+        ru: leftRu + sep + rightRu,
+        en: leftEn + sep + rightEn
+      };
+    }
+
+    function joinHouse(pref, root) {
+      const endsWithPunct = pref.ru.endsWith("'") || pref.ru.endsWith("-");
+      if (endsWithPunct) {
+        return {
+          ru: pref.ru + capitalize(root.ru),
+          en: pref.en + capitalize(root.en)
+        };
+      }
+
+      const lastChar = pref.ru.slice(-1);
+      const firstChar = root.ru[0];
+      const needsApostrophe =
+        (isRuConsonant(lastChar) && isRuConsonant(firstChar)) ||
+        (isRuVowel(lastChar) && isRuVowel(firstChar));
+
+      if (needsApostrophe) {
+        return {
+          ru: `${pref.ru}'${capitalize(root.ru)}`,
+          en: `${pref.en}'${capitalize(root.en)}`
+        };
+      }
+
+      return {
+        ru: pref.ru + root.ru,
+        en: pref.en + root.en
+      };
+    }
+
+    function generateDrow() {
+      const actualGender =
+        selectedGender === "random"
+          ? (Math.random() < 0.5 ? "female" : "male")
+          : selectedGender;
+
+      const key = actualGender === "female" ? "f" : "m";
+      const prefix = pick(PREFIXES);
+      const [prefRu, prefEn] = prefix[key];
+
+      const useDoubleSuffix = document.getElementById("doubleSuffix").checked;
+      let personal;
+      const parts = [
+        { role: "Личный префикс", ru: `${prefRu}-`, en: `${prefEn}-`, meaning: prefix.meaning }
+      ];
+
+      let sufSummary = "";
+
+      if (useDoubleSuffix) {
+        const [suf1, suf2] = pickTwoDistinct(SUFFIXES);
+        const [suf1Ru, suf1En, suf1Meaning] = suf1[key];
+        const [suf2Ru, suf2En, suf2Meaning] = suf2[key];
+
+        const step1 = joinMorphemePair(prefRu, prefEn, suf1Ru, suf1En);
+        personal = joinMorphemePair(step1.ru, step1.en, suf2Ru, suf2En);
+
+        parts.push(
+          { role: "1-й суффикс", ru: `-${suf1Ru}`, en: `-${suf1En}`, meaning: suf1Meaning },
+          { role: "2-й суффикс", ru: `-${suf2Ru}`, en: `-${suf2En}`, meaning: suf2Meaning }
+        );
+        sufSummary = `«${suf1Meaning}» и «${suf2Meaning}»`;
+      } else {
+        const suffix = pick(SUFFIXES);
+        const [sufRu, sufEn, sufMeaning] = suffix[key];
+        personal = joinMorphemePair(prefRu, prefEn, sufRu, sufEn);
+
+        parts.push(
+          { role: "Личный суффикс", ru: `-${sufRu}`, en: `-${sufEn}`, meaning: sufMeaning }
+        );
+        sufSummary = `«${sufMeaning}»`;
+      }
+
+      const withHouse = document.getElementById("includeHouse").checked;
+      let house = null;
+      let housePref = null;
+      let houseRoot = null;
+
+      if (withHouse) {
+        housePref = pick(HOUSE_PREFIXES);
+        houseRoot = pick(HOUSE_ROOTS);
+        house = joinHouse(housePref, houseRoot);
+
+        parts.push(
+          { role: "Приставка Дома", ru: `${housePref.ru}-`, en: `${housePref.en}-`, meaning: housePref.meaning },
+          { role: "Корень Дома", ru: `-${houseRoot.ru}`, en: `-${houseRoot.en}`, meaning: houseRoot.meaning }
+        );
+      }
+
+      const fullRu = house ? `${personal.ru} ${house.ru}` : personal.ru;
+      const fullEn = house ? `${personal.en} ${house.en}` : personal.en;
+      const genderBase = actualGender === "female" ? "Женское" : "Мужское";
+      const styleLabel = useDoubleSuffix ? `${genderBase} аристократическое имя` : `${genderBase} имя`;
+
+      const literal = house
+        ? `${styleLabel}. Дословно: ${sufSummary} с качеством «${prefix.meaning}» из Дома «${housePref.meaning} ${houseRoot.meaning}».`
+        : `${styleLabel} (без Дома / изгой). Дословно: ${sufSummary} с качеством «${prefix.meaning}».`;
+
+      const entry = { fullRu, fullEn, literal, parts };
+      renderEntry(entry);
+      pushHistory(entry);
+    }
+
+    function renderEntry(entry) {
+      currentEntry = entry;
+      document.getElementById("nameRu").textContent = entry.fullRu;
+      document.getElementById("nameEn").textContent = entry.fullEn;
+      document.getElementById("literalMeaning").textContent = entry.literal;
+
+      const grid = document.getElementById("breakdownGrid");
+      grid.innerHTML = entry.parts.map((p) => `
+        <div class="morpheme-card">
+          <div class="morpheme-role">${p.role}</div>
+          <div class="morpheme-value">${p.ru}<span class="morpheme-latin">(${p.en})</span></div>
+          <div class="morpheme-meaning">${p.meaning}</div>
+        </div>
+      `).join("");
+    }
+
+    function pushHistory(entry) {
+      history.unshift(entry);
+      if (history.length > 8) history.pop();
+
+      const section = document.getElementById("historySection");
+      const list = document.getElementById("historyList");
+      section.hidden = false;
+
+      list.innerHTML = "";
+      history.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "history-chip";
+        btn.textContent = item.fullRu;
+        btn.addEventListener("click", () => renderEntry(item));
+        list.appendChild(btn);
+      });
+    }
+
+    // Переключатель пола
+    document.querySelectorAll(".segmented button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".segmented button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedGender = btn.dataset.gender;
+        generateDrow();
+      });
+    });
+
+    document.getElementById("doubleSuffix").addEventListener("change", generateDrow);
+    document.getElementById("includeHouse").addEventListener("change", generateDrow);
+    document.getElementById("generateBtn").addEventListener("click", generateDrow);
+
+    // Копирование результата
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      if (!currentEntry) return;
+      const text = `${currentEntry.fullRu} (${currentEntry.fullEn})\n${currentEntry.literal}`;
+      const btn = document.getElementById("copyBtn");
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = "Скопировано";
+      } catch {
+        btn.textContent = "Выделите вручную";
+      }
+      setTimeout(() => { btn.textContent = "Копировать"; }, 1400);
+    });
+
+    // Горячая клавиша Пробел
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && e.target.tagName !== "BUTTON" && e.target.tagName !== "INPUT") {
+        e.preventDefault();
+        generateDrow();
+      }
+    });
+
+    // Первая генерация при загрузке
+    generateDrow();
+  </script>
+</body>
+</html>
